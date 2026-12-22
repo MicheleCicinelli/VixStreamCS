@@ -8,6 +8,7 @@ import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import com.lagradost.cloudstream3.utils.AppUtils.toJson
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.fasterxml.jackson.annotation.JsonProperty
+import it.vixstreamcs.util.TmdbApiHelper
 import kotlinx.coroutines.*
 
 class VixStreamCS : MainAPI() {
@@ -47,15 +48,21 @@ class VixStreamCS : MainAPI() {
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val response = app.get("${request.data}&page=$page").parsedSafe<TmdbResults>()
+        val url = "${request.data}&page=$page"
+        val response = TmdbApiHelper.apiCall {
+            app.get(url).parsedSafe<TmdbResults>()
+        }
         val home = response?.results?.mapNotNull { it.toSearchResponse() }
             ?: throw ErrorLoadingException("Nessun risultato da TMDB")
         return newHomePageResponse(request.name, home)
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
-        val url = "$tmdbAPI/search/multi?language=it-IT&api_key=$apiKey&query=$query&include_adult=true"
-        val response = app.get(url).parsedSafe<TmdbResults>()
+        val encodedQuery = java.net.URLEncoder.encode(query, "UTF-8")
+        val url = "$tmdbAPI/search/multi?language=it-IT&api_key=$apiKey&query=$encodedQuery&include_adult=true"
+        val response = TmdbApiHelper.apiCall {
+            app.get(url).parsedSafe<TmdbResults>()
+        }
         return response?.results?.mapNotNull { it.toSearchResponse() } ?: emptyList()
     }
 
@@ -79,8 +86,9 @@ class VixStreamCS : MainAPI() {
             "$tmdbAPI/tv/${data.id}?language=it-IT&api_key=$apiKey&append_to_response=$append"
         }
 
-        val res = app.get(resUrl).parsedSafe<TmdbDetails>()
-            ?: throw ErrorLoadingException("Errore nel caricamento dei dettagli da TMDB")
+        val res = TmdbApiHelper.apiCall {
+            app.get(resUrl).parsedSafe<TmdbDetails>()
+        } ?: throw ErrorLoadingException("Errore nel caricamento dei dettagli da TMDB")
 
         val trailerUrl = res.videos?.results
             ?.firstOrNull { it.type == "Trailer" && it.site == "YouTube" && it.language == "it" }
@@ -105,7 +113,10 @@ class VixStreamCS : MainAPI() {
                 res.seasons?.map { season ->
                     async {
                         val sUrl = "$tmdbAPI/tv/${res.id}/season/${season.seasonNumber}?language=it-IT&api_key=$apiKey"
-                        app.get(sUrl).parsedSafe<TmdbSeason>()?.episodes?.map { ep ->
+                        val seasonData = TmdbApiHelper.apiCall {
+                            app.get(sUrl).parsedSafe<TmdbSeason>()
+                        }
+                        seasonData?.episodes?.map { ep ->
                             newEpisode(
                                 TmdbData(res.id, "tv", season.seasonNumber, ep.episodeNumber).toJson()
                             ) {

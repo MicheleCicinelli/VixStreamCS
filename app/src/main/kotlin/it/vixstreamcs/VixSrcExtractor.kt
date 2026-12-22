@@ -1,11 +1,13 @@
 package it.vixstreamcs
 
+import android.util.Log
 import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.utils.ExtractorApi
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.newExtractorLink
+import kotlinx.coroutines.withTimeout
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.json.JSONObject
 
@@ -13,6 +15,11 @@ class VixSrcExtractor : ExtractorApi() {
     override val mainUrl = "vixsrc.to"
     override val name = "VixCloud"
     override val requiresReferer = false
+
+    companion object {
+        private const val TAG = "VixSrcExtractor"
+        private const val API_TIMEOUT_MS = 15_000L
+    }
 
     override suspend fun getUrl(
         url: String,
@@ -23,12 +30,15 @@ class VixSrcExtractor : ExtractorApi() {
         val finalUrl = if ("/movie/" in url || "/tv/" in url) {
             val apiUrl = url.replace("https://vixsrc.to/movie/", "https://vixsrc.to/api/movie/")
                 .replace("https://vixsrc.to/tv/", "https://vixsrc.to/api/tv/")
-            
+
             try {
-                val apiResp = app.get(apiUrl, headers = mapOf("Referer" to url)).text
+                val apiResp = withTimeout(API_TIMEOUT_MS) {
+                    app.get(apiUrl, headers = mapOf("Referer" to url)).text
+                }
                 val src = JSONObject(apiResp).getString("src")
                 if (src.startsWith("/")) "https://vixsrc.to$src" else src
             } catch (e: Exception) {
+                Log.w(TAG, "API VixSrc fallita, uso URL originale", e)
                 url
             }
         } else {
@@ -78,10 +88,12 @@ class VixSrcExtractor : ExtractorApi() {
             "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
         )
 
-        val resp = app.get(url, headers = headers).document
+        val resp = withTimeout(API_TIMEOUT_MS) {
+            app.get(url, headers = headers).document
+        }
         val scripts = resp.select("script")
-        val scriptMatch = scripts.find { it.data().contains("masterPlaylist") } 
-            ?: throw Exception("Could not find masterPlaylist script")
+        val scriptMatch = scripts.find { it.data().contains("masterPlaylist") }
+            ?: throw Exception("Impossibile trovare lo script masterPlaylist nella pagina")
         val scriptData = scriptMatch.data().replace("\n", "\t")
 
         val scriptJson = getSanitisedScript(scriptData)
