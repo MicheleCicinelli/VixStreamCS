@@ -9,6 +9,8 @@ class VixStreamPlugin: Plugin() {
     override fun load(context: Context) {
         // All providers should be added here.
         registerMainAPI(VixStreamCS())
+        registerMainAPI(StreamingCommunity())
         registerExtractorAPI(VixSrcExtractor())
+        registerExtractorAPI(VixCloudExtractor())
     }
 }

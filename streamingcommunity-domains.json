@@ -1,0 +1,6 @@
+{
+  "_comment": "Override manuale dei domini StreamingCommunity per il plugin VixStreamCS. Quando il sito cambia dominio, aggiungere il nuovo dominio qui (prima in lista = priorità più alta) e fare commit/push: il plugin lo scarica da questo file e non serve rilasciare una nuova versione dell'estensione.",
+  "domains": [
+    "https://streamingunity.day/"
+  ]
+}

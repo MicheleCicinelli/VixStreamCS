@@ -16,9 +16,9 @@ fun Project.android(configuration: LibraryExtension.() -> Unit) =
     extensions.getByName<LibraryExtension>("android").configuration()
 
 cloudstream {
-    description = "Film e SerieTV via VixSrc con catalogo TMDB"
+    description = "Film e SerieTV via VixSrc e StreamingCommunity con catalogo TMDB"
     authors = listOf("MC")
-    version = 12
+    version = 13
     status = 1
     tvTypes = listOf("TvSeries", "Movie")
     language = "it"
