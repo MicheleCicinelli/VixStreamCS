@@ -10,5 +10,6 @@ class VixStreamPlugin: Plugin() {
         // All providers should be added here.
         registerMainAPI(VixStreamCS())
         registerExtractorAPI(VixSrcExtractor())
+        registerExtractorAPI(VidEmExtractor())
     }
 }

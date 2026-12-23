@@ -1,5 +1,6 @@
 package it.vixstreamcs
 
+import android.util.Log
 import com.lagradost.cloudstream3.*
 import com.lagradost.cloudstream3.LoadResponse.Companion.addTMDbId
 import com.lagradost.cloudstream3.LoadResponse.Companion.addScore
@@ -153,20 +154,53 @@ class VixStreamCS : MainAPI() {
     ): Boolean {
         val tmdbData = parseJson<TmdbData>(data)
 
+        val season = tmdbData.season ?: 1
+        val episode = tmdbData.episode ?: 1
+
         val vixUrl = if (tmdbData.type == "movie") {
             "https://vixsrc.to/movie/${tmdbData.id}"
         } else {
-            "https://vixsrc.to/tv/${tmdbData.id}/${tmdbData.season ?: 1}/${tmdbData.episode ?: 1}"
+            "https://vixsrc.to/tv/${tmdbData.id}/$season/$episode"
+        }
+        val vidEmUrl = if (tmdbData.type == "movie") {
+            "https://videm.cc/embed/movie/${tmdbData.id}"
+        } else {
+            "https://videm.cc/embed/tv/${tmdbData.id}/$season/$episode"
         }
 
-        VixSrcExtractor().getUrl(
-            url = vixUrl,
-            referer = "https://vixsrc.to/",
-            subtitleCallback = subtitleCallback,
-            callback = callback
-        )
+        // Catena di sorgenti: VixSrc (principale) poi VidEm (fallback).
+        // Ogni sorgente è isolata in un try/catch così che una fonte non
+        // disponibile non blocchi le altre; il numero di link trovati
+        // decide se la richiesta è andata a buon fine.
+        var linkCount = 0
+        val countingCallback: (ExtractorLink) -> Unit = { link ->
+            linkCount++
+            callback(link)
+        }
 
-        return true
+        try {
+            VixSrcExtractor().getUrl(
+                url = vixUrl,
+                referer = "https://vixsrc.to/",
+                subtitleCallback = subtitleCallback,
+                callback = countingCallback
+            )
+        } catch (e: Exception) {
+            Log.w("VixStreamCS", "VixSrc non disponibile", e)
+        }
+
+        try {
+            VidEmExtractor().getUrl(
+                url = vidEmUrl,
+                referer = "https://videm.cc/",
+                subtitleCallback = subtitleCallback,
+                callback = countingCallback
+            )
+        } catch (e: Exception) {
+            Log.w("VixStreamCS", "VidEm non disponibile", e)
+        }
+
+        return linkCount > 0
     }
 
     private fun getImageUrl(path: String?, original: Boolean = false): String? {
