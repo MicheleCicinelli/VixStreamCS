@@ -2,14 +2,14 @@
     {
         "url": "https://raw.githubusercontent.com/MicheleCicinelli/VixStreamCS/builds/VixStreamCS.cs3",
         "status": 1,
-        "version": 12,
+        "version": 13,
         "name": "VixStreamCS",
         "internalName": "VixStreamCS",
         "authors": [
             "MC"
         ],
-        "description": "Film e SerieTV via VixSrc con catalogo TMDB",
-        "fileSize": 35060,
+        "description": "Film e SerieTV con catalogo TMDB e sorgenti multipla (VixSrc, VidEm)",
+        "fileSize": 41115,
         "repositoryUrl": "https://github.com/MicheleCicinelli/VixStreamCS",
         "language": "it",
         "tvTypes": [
@@ -17,6 +17,6 @@
             "Movie"
         ],
         "apiVersion": 1,
-        "fileHash": "sha256-0d3793a6b87c88543362b85cb26eed220b1af08168288e3149139c1bd3637a23"
+        "fileHash": "sha256-1b5c47a7b9e87899044fc52c2995e765b1aff9a09caa660c3fc66f9a96b7fa64"
     }
 ]
