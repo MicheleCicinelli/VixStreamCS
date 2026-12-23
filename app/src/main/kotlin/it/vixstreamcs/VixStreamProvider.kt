@@ -162,16 +162,9 @@ class VixStreamCS : MainAPI() {
         } else {
             "https://vixsrc.to/tv/${tmdbData.id}/$season/$episode"
         }
-        val vidEmUrl = if (tmdbData.type == "movie") {
-            "https://videm.cc/embed/movie/${tmdbData.id}"
-        } else {
-            "https://videm.cc/embed/tv/${tmdbData.id}/$season/$episode"
-        }
-
-        // Catena di sorgenti: VixSrc (principale) poi VidEm (fallback).
-        // Ogni sorgente è isolata in un try/catch così che una fonte non
-        // disponibile non blocchi le altre; il numero di link trovati
-        // decide se la richiesta è andata a buon fine.
+        // Catena di sorgenti: ogni fonte è isolata in un try/catch così che
+        // una fonte non disponibile non blocchi le altre; il numero di link
+        // trovati decide se la richiesta è andata a buon fine.
         var linkCount = 0
         val countingCallback: (ExtractorLink) -> Unit = { link ->
             linkCount++
@@ -187,17 +180,6 @@ class VixStreamCS : MainAPI() {
             )
         } catch (e: Exception) {
             Log.w("VixStreamCS", "VixSrc non disponibile", e)
-        }
-
-        try {
-            VidEmExtractor().getUrl(
-                url = vidEmUrl,
-                referer = "https://videm.cc/",
-                subtitleCallback = subtitleCallback,
-                callback = countingCallback
-            )
-        } catch (e: Exception) {
-            Log.w("VixStreamCS", "VidEm non disponibile", e)
         }
 
         return linkCount > 0
